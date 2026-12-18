@@ -22,6 +22,23 @@ spec:
       name: {{ $objectname }}
       annotations:
         commvault.com/install-layout: {{ include "cv.installLayoutVersion" . | trim | quote }}
+        {{- if hasKey .Values "podannotations" }}
+        {{- $annotations := .Values.podannotations }}
+        {{- if not (kindIs "map" $annotations) }}
+        {{- fail "podannotations must be a map of string values" }}
+        {{- end }}
+        {{- range $key, $value := $annotations }}
+        {{- if eq $key "commvault.com/install-layout" }}
+        {{- fail "podannotations cannot override commvault.com/install-layout" }}
+        {{- end }}
+        {{- if not (kindIs "string" $value) }}
+        {{- fail (printf "podannotations[%q] must be a string" $key) }}
+        {{- end }}
+        {{- end }}
+        {{- if $annotations }}
+        {{- toYaml $annotations | nindent 8 }}
+        {{- end }}
+        {{- end }}
       labels:
         app.kubernetes.io/name: {{ $objectname }}
         app.kubernetes.io/component: accessnode
