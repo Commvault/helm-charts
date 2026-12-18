@@ -3,6 +3,16 @@ entries:
   accessnode:
   - apiVersion: v2
     appVersion: "1"
+    created: "2026-12-18T11:15:35.020145217Z"
+    description: A Helm chart for creating an access node
+    digest: 7fc6565033d0df54ac457484657e4cc01311738bd40ef0066a254f0cb0901bcf
+    name: accessnode
+    type: application
+    urls:
+    - https://github.com/Commvault/helm-charts/releases/download/accessnode-1.0.16/accessnode-1.0.16.tgz
+    version: 1.0.16
+  - apiVersion: v2
+    appVersion: "1"
     created: "2026-07-27T14:20:47.163215417Z"
     description: A Helm chart for creating an access node
     digest: db993ca2d4d4ac5c7716322e3445fb7f53a932fdfda8e11b53766166921320cc
@@ -911,4 +921,4 @@ entries:
     urls:
     - https://github.com/Commvault/helm-charts/releases/download/webserver-1.0.7/webserver-1.0.7.tgz
     version: 1.0.7
-generated: "2026-10-21T21:47:31.365400357Z"
+generated: "2026-12-18T11:15:35.02027577Z"
