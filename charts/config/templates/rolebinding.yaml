@@ -29,20 +29,28 @@ roleRef:
 {{- if $cvpatcher }}
 {{- $serviceAccount := .Values.serviceAccount | default dict }}
 {{- $rbac := .Values.rbac | default dict }}
+{{- $createRBAC := true }}
+{{- if hasKey $rbac "create" }}
+{{- $createRBAC = $rbac.create }}
+{{- end }}
+{{- if $createRBAC }}
+{{- $roleName := $rbac.roleName | default (include "cv.metadataname2" (list . "cvpatcher")) }}
+{{- $roleBindingName := $rbac.roleBindingName | default (include "cv.metadataname2" (list . "cvpatcher")) }}
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
-  name: {{ include "cv.metadataname2" (list . "cvpatcher") }}
+  name: {{ $roleBindingName }}
   namespace: {{ include "cv.namespace" . }}
   labels:
-    app.kubernetes.io/name: {{ include "cv.metadataname2" (list . "cvpatcher") }}
+    app.kubernetes.io/name: {{ $roleBindingName }}
 subjects:
 - kind: ServiceAccount
   name: {{ $serviceAccount.name | default (include "cv.metadataname2" (list . "cvpatcher-sa")) }}
   namespace: {{ include "cv.namespace" . }}
 roleRef:
   kind: Role
-  name: {{ $rbac.roleName | default (include "cv.metadataname2" (list . "cvpatcher")) }}
+  name: {{ $roleName }}
   apiGroup: rbac.authorization.k8s.io
+{{- end }}
 {{ end }}
 
