@@ -30,14 +30,20 @@ rules:
 {{- end }}
 {{- if $cvpatcher }}
 {{- $rbac := .Values.rbac | default dict }}
+{{- $createRBAC := true }}
+{{- if hasKey $rbac "create" }}
+{{- $createRBAC = $rbac.create }}
+{{- end }}
+{{- if $createRBAC }}
 {{- $permissions := .Values.permissions | default dict }}
+{{- $roleName := $rbac.roleName | default (include "cv.metadataname2" (list . "cvpatcher")) }}
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
-  name: {{ include "cv.metadataname2" (list . "cvpatcher") }}
+  name: {{ $roleName }}
   namespace: {{ include "cv.namespace" . }}
   labels:
-    app.kubernetes.io/name: {{ include "cv.metadataname2" (list . "cvpatcher") }}
+    app.kubernetes.io/name: {{ $roleName }}
 rules:
 {{/*
 "" indicates the core API group
@@ -76,5 +82,6 @@ rules:
 - apiGroups: [""]
   resources: ["persistentvolumeclaims"]
   verbs: {{ $permissions.persistentvolumeclaims | default (list "get" "list" "watch" "create" "update" "patch" "delete") | toJson }}
+{{- end }}
 {{ end }}
 

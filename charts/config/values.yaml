@@ -35,7 +35,8 @@
 # serviceAccount:       # Optional. Service account configuration for cvpatcher
   # create:             # Optional. Default value is true. Creates dedicated service account
   # name:               # Optional. Custom service account name
-  # automountServiceAccountToken: # Optional. Default value is true. Auto-mount service account token
+  # automountServiceAccountToken: # Optional. Default is true. Set false to disable token mounting;
+                                  # cvpatcher will be unable to access the Kubernetes API using this token.
 
 # permissions:          # Optional. Granular permissions for cvpatcher role
   # secrets:            # Optional. Default: ["get", "list", "create", "update", "patch", "delete"]
