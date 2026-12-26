@@ -39,15 +39,28 @@
                                   # cvpatcher will be unable to access the Kubernetes API using this token.
 
 # permissions:          # Optional. Granular permissions for cvpatcher role
-  # secrets:            # Optional. Default: ["get", "list", "create", "update", "patch", "delete"]
-  # deployments:        # Optional. Default: ["get", "list", "watch", "create", "update", "patch", "delete"]
-  # pods:               # Optional. Default: ["get", "list", "watch", "create", "update", "patch", "delete"]
-  # statefulsets:       # Optional. Default: ["get", "list", "watch", "create", "update", "patch", "delete"]
-  # configmaps:         # Optional. Default: ["get", "list", "create", "update", "patch"]
-  # services:           # Optional. Default: ["get", "list", "create", "update", "patch"]
-  # persistentvolumeclaims: # Optional. Default: ["get", "list", "watch", "create", "update", "patch", "delete"]
+                        # Least privilege by default. A list replaces that resource's default verbs;
+                        # an empty list ([]) removes the rule. Broader rights are an explicit opt-in.
+  # secrets:            # Optional. Default: ["get"], limited to the cvcreds secret by resourceNames. Granting other verbs
+                        # applies to all secrets in the namespace unless secretNames is also set.
+  # secretNames:        # Optional. Secret names the secrets rule applies to. Default: [<prefix>cvcreds<suffix>]
+  # deployments:        # Optional. Default: ["get", "list", "watch", "update", "patch"]
+  # replicasets:        # Optional. Default: ["get", "list", "watch"]
+  # pods:               # Optional. Default: ["get", "list", "watch"]
+  # statefulsets:       # Optional. Default: ["get", "list", "watch", "update", "patch"]
+  # configmaps:         # Optional. Default: ["get", "list", "watch"]
+  # services:           # Optional. Default: ["get", "list"]
+  # persistentvolumeclaims: # Optional. Default: ["get", "list", "watch"]
 
 # rbac:                 # Optional. RBAC configuration for cvpatcher
   # create:             # Optional. Default value is true. Creates role and role binding
   # roleName:           # Optional. Custom role name
   # roleBindingName:    # Optional. Custom role binding name
+
+# namespace:            # Optional. Set (for example create: true) together with global.namespace to have this chart create the namespace.
+  # create:             # Optional. Default value is true. Set false to use an existing namespace.
+  # podSecurity:        # Optional. Pod Security Admission labels on the created namespace. Default: baseline for enforce, audit and warn.
+    # enforce:          # Optional. privileged | baseline | restricted. Default: baseline. "" omits the label.
+    # audit:            # Optional. Same values. Default: baseline.
+    # warn:             # Optional. Same values. Default: baseline.
+    # enforceVersion:   # Optional. Pin the policy version, for example v1.30. Also auditVersion and warnVersion.

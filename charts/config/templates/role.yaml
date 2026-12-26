@@ -1,3 +1,10 @@
+{{- define "cv.rbacRule" }}
+{{- if index . 2 }}
+- apiGroups: {{ index . 0 | toJson }}
+  resources: {{ index . 1 | toJson }}
+  verbs: {{ index . 2 | toJson }}
+{{- end }}
+{{- end }}
 {{- $createViewRole := true  }}
 {{- if hasKey .Values "createViewRole" }}
 {{- $createViewRole = .Values.createViewRole }}
@@ -48,40 +55,50 @@ rules:
 {{/*
 "" indicates the core API group
 */}}
-# Rule 1: Secrets management - cvpatcher needs to read/write secrets for configuration
+# Least privilege by default: cvpatcher can read and patch Commvault workloads. Anything broader
+# (secrets, pod create/delete, PVC delete, workload create/delete) is an explicit opt-in through permissions.*.
+# A permissions.<resource> list replaces that rule's default verbs; an empty list removes the rule.
+
+# Rule 1: Secrets - read only the named credentials secret by default.
+# permissions.secrets opts in to other verbs; permissions.secretNames narrows (or extends) the names.
+{{- $secretNames := $permissions.secretNames | default (list (include "cv.metadataname2" (list . "cvcreds"))) }}
+{{- if hasKey $permissions "secrets" }}
+{{- $secretVerbs := $permissions.secrets }}
+{{- if $secretVerbs }}
 - apiGroups: [""]
   resources: ["secrets"]
-  verbs: {{ $permissions.secrets | default (list "get" "list" "create" "update" "patch" "delete") | toJson }}
-  
-# Rule 2: Pod management - cvpatcher may need to monitor or restart pods
+  verbs: {{ $secretVerbs | toJson }}
+{{- if $permissions.secretNames }}
+  resourceNames: {{ $secretNames | toJson }}
+{{- end }}
+{{- end }}
+{{- else }}
 - apiGroups: [""]
-  resources: ["pods"]
-  verbs: {{ $permissions.pods | default (list "get" "list" "watch" "create" "update" "patch" "delete") | toJson }}
-  
-# Rule 3: Deployment management - cvpatcher may need to update deployments
-- apiGroups: ["apps"]
-  resources: ["deployments", "replicasets"]
-  verbs: {{ $permissions.deployments | default (list "get" "list" "watch" "create" "update" "patch" "delete") | toJson }}
-  
-# Rule 4: StatefulSet management - cvpatcher may need to manage statefulsets
-- apiGroups: ["apps"]
-  resources: ["statefulsets"]
-  verbs: {{ $permissions.statefulsets | default (list "get" "list" "watch" "create" "update" "patch" "delete") | toJson }}
-  
-# Rule 5: ConfigMap access - for reading/writing configuration data
-- apiGroups: [""]
-  resources: ["configmaps"]
-  verbs: {{ $permissions.configmaps | default (list "get" "list" "create" "update" "patch") | toJson }}
+  resources: ["secrets"]
+  resourceNames: {{ $secretNames | toJson }}
+  verbs: ["get"]
+{{- end }}
 
-# Rule 6: Service access - for managing service endpoints
-- apiGroups: [""]
-  resources: ["services"]
-  verbs: {{ $permissions.services | default (list "get" "list" "create" "update" "patch") | toJson }}
+# Rule 2: Pods - observe only. Add "delete" via permissions.pods if cvpatcher must restart pods directly.
+{{- include "cv.rbacRule" (list (list "") (list "pods") ($permissions | dig "pods" (list "get" "list" "watch"))) }}
 
-# Rule 7: PersistentVolumeClaim access - for managing storage resources
-- apiGroups: [""]
-  resources: ["persistentvolumeclaims"]
-  verbs: {{ $permissions.persistentvolumeclaims | default (list "get" "list" "watch" "create" "update" "patch" "delete") | toJson }}
+# Rule 3: Deployments - read and patch, no create or delete.
+{{- include "cv.rbacRule" (list (list "apps") (list "deployments") ($permissions | dig "deployments" (list "get" "list" "watch" "update" "patch"))) }}
+
+# Rule 4: ReplicaSets - read only.
+{{- include "cv.rbacRule" (list (list "apps") (list "replicasets") ($permissions | dig "replicasets" (list "get" "list" "watch"))) }}
+
+# Rule 5: StatefulSets - read and patch, no create or delete.
+{{- include "cv.rbacRule" (list (list "apps") (list "statefulsets") ($permissions | dig "statefulsets" (list "get" "list" "watch" "update" "patch"))) }}
+
+# Rule 6: ConfigMaps - read only.
+{{- include "cv.rbacRule" (list (list "") (list "configmaps") ($permissions | dig "configmaps" (list "get" "list" "watch"))) }}
+
+# Rule 7: Services - read only.
+{{- include "cv.rbacRule" (list (list "") (list "services") ($permissions | dig "services" (list "get" "list"))) }}
+
+# Rule 8: PersistentVolumeClaims - read only.
+{{- include "cv.rbacRule" (list (list "") (list "persistentvolumeclaims") ($permissions | dig "persistentvolumeclaims" (list "get" "list" "watch"))) }}
 {{- end }}
 {{ end }}
 
