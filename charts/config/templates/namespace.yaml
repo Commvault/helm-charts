@@ -1,10 +1,25 @@
 {{ if (.Values.namespace) }}
 {{ if ne .Values.namespace.create false }}
 {{ if (.Values.global).namespace }}
+{{- $psa := (.Values.namespace).podSecurity | default dict }}
 apiVersion: v1
 kind: Namespace
 metadata:
   name: {{ (.Values.global).namespace }}
+  labels:
+{{- range $mode := list "enforce" "audit" "warn" }}
+{{- $level := "baseline" }}
+{{- if hasKey $psa $mode }}
+{{- $level = get $psa $mode }}
+{{- end }}
+{{- if $level }}
+    pod-security.kubernetes.io/{{ $mode }}: {{ $level | quote }}
+{{- $version := get $psa (printf "%sVersion" $mode) }}
+{{- if $version }}
+    pod-security.kubernetes.io/{{ $mode }}-version: {{ $version | quote }}
+{{- end }}
+{{- end }}
+{{- end }}
 {{ end }}
 {{ end }}
 {{ end }}
