@@ -23,7 +23,20 @@ nodeAffinityMode: 0
   # cache:              # Optional. Storage class for the shared cache PVC (DM2CacheDir, MongoDB/Data, MessageQueue/data via subPaths).
   # cache_size:         # Optional. default is "10Gi"
 
-# serviceType:            # Optional. default service type is ClusterIP.
+# serviceType: ClusterIP  # Default is ClusterIP; LoadBalancer or NodePort explicitly exposes all Service ports.
+# Upgrades from chart 1.0.17 or earlier may need serviceType: LoadBalancer to retain external access.
+# A LoadBalancer or NodePort also publishes MongoDB, message queue, and webservice ports.
+# The hubservice port is plaintext HTTP. Use external exposure only when needed.
+#
+# externalClientCIDRs:    # Optional external client CIDRs.
+#   - 192.0.2.0/24
+#   - 2001:db8::/32
+# For LoadBalancer, these set spec.loadBalancerSourceRanges for all Service ports.
+# NetworkPolicy permits these CIDRs only on cvfwd and hubservice, not internal ports.
+# NodePort has no Service-level source restriction; NetworkPolicy enforcement depends on
+# the CNI and source NAT. LoadBalancer filtering depends on the cloud provider. Verify
+# source IPs and use provider/network controls as needed; other policies can allow traffic.
+# An empty list adds no external NetworkPolicy peers and leaves LoadBalancer sources unrestricted.
 
 # deploymentannotations:    # Optional. Will be merged with global annotations and also override matching global annotations
 
@@ -60,7 +73,8 @@ nodeAffinityMode: 0
 #     volume: vVol1
 
 
-# blockCrossNamespace: # Optional. Default value is false. When set to true, the NetworkPolicy will restrict all ingress to the same namespace only.
+# blockCrossNamespace: # Optional. Default false. Restricts this policy to the same namespace;
+                       # requires an empty externalClientCIDRs list.
 
 # global values can be shared with all commvault components.
 
