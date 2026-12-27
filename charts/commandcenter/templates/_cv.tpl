@@ -237,20 +237,50 @@ cv.commonenv creates environment variables that are common to all deployments
         - name: CV_CSCLIENTNAME
           value: {{ .Values.csClientName }}
         {{- end }}
-      {{- if eq (include "cv.useInitContainer" .) "false" }}
-        {{- if ((.Values).secret).user }}
+        {{- if eq (include "cv.useInitContainer" .) "false" }}
         - name: CV_COMMCELL_USER
-          value: {{ .Values.secret.user }}
-        {{- end }}
-        {{- if ((.Values).secret).password }}
+          {{- if ((.Values).secret).user }}
+          value: {{ .Values.secret.user | quote }}
+          {{- else }}
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "cv.metadataname2" (list . "cvcreds") }}
+              key: CV_COMMCELL_USER
+              optional: true
+          {{- end }}
         - name: CV_COMMCELL_PWD
-          value: {{ .Values.secret.password }}
-        {{- end }}
-        {{- if ((.Values).secret).authcode }}
+          {{- if ((.Values).secret).password }}
+          value: {{ .Values.secret.password | quote }}
+          {{- else }}
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "cv.metadataname2" (list . "cvcreds") }}
+              key: CV_COMMCELL_PWD
+              optional: true
+          {{- end }}
         - name: CV_CSAUTH_CODE
-          value: {{ .Values.secret.authcode }}
+          {{- if ((.Values).secret).authcode }}
+          value: {{ .Values.secret.authcode | quote }}
+          {{- else }}
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "cv.metadataname2" (list . "cvcreds") }}
+              key: CV_CSAUTH_CODE
+              optional: true
+          {{- end }}
+        - name: CCCertificate
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "cv.metadataname2" (list . "cvcreds") }}
+              key: CCCertificate
+              optional: true
+        - name: CCCertificatePassword
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "cv.metadataname2" (list . "cvcreds") }}
+              key: CCCertificatePassword
+              optional: true
         {{- end }}
-      {{- end }}
         {{- if .Values.pause }}
         - name: CV_PAUSE
           value: 'true'
@@ -301,22 +331,3 @@ cv.commondeploymentpecs creates pod specifications that are common to all deploy
       app.kubernetes.io/name: {{ $objectname }}
   revisionHistoryLimit: 0
 {{- end -}}
-
-
-{{- define "cv.initContainer" }}
-{{- $objectname := include "cv.metadataname" . }}
-{{- if eq (include "cv.useInitContainer" .) "true" }}
-      initContainers: 
-      - name: {{ $objectname }}-init
-        image: {{ include "cv.image" . }}
-        command: ["/bin/sh", "-c"]
-        args:
-          - cp /tmp/secretcontents/* /opt/{{include "cv.utils.getOemPath" .}}/k8ssecrets
-        volumeMounts:
-        - name: cv-storage-certsandlogs
-          mountPath: /opt/{{include "cv.utils.getOemPath" .}}/k8ssecrets
-          subPath: k8ssecrets
-        - name: cv-storage-secretssvolume
-          mountPath: /tmp/secretcontents
-{{- end }}            
-{{- end }}

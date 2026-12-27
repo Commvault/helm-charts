@@ -157,6 +157,11 @@ storageClass:
 {{- define "cv.commonVolumeMounts" }}
         - name: podinfo
           mountPath: /etc/podinfo        
+        {{- if eq (include "cv.useInitContainer" .) "true" }}
+        - name: cv-storage-secretssvolume
+          mountPath: /opt/{{include "cv.utils.getOemPath" .}}/k8ssecrets
+          readOnly: true
+        {{- end }}
         - name: cv-storage-certsandlogs
           mountPath: /var/log/{{include "cv.utils.getOemPath" .}}/Log_Files
           subPath: Log_Files
@@ -178,11 +183,6 @@ storageClass:
           mountPath: {{include "cv.paths.certMountPath" .}}
           subPath: certificates
         {{- end }}
-        {{- if eq (include "cv.useInitContainer" .) "true" }}
-        - name: cv-storage-certsandlogs
-          mountPath: /opt/{{include "cv.utils.getOemPath" .}}/k8ssecrets
-          subPath: k8ssecrets
-        {{- end }}
 {{- end }}
 
 {{- define "cv.commonVolumes" }}
@@ -198,7 +198,16 @@ storageClass:
       {{- if eq (include "cv.useInitContainer" .) "true" }}
       - name: cv-storage-secretssvolume
         secret:
-          secretName: {{ include "cv.metadataname2" (list . "cvcreds") }} 
+          secretName: {{ include "cv.metadataname2" (list . "cvcreds") }}
+          optional: true
+          defaultMode: 0400
+          items:
+            - key: CV_COMMCELL_USER
+              path: CV_COMMCELL_USER
+            - key: CV_COMMCELL_PWD
+              path: CV_COMMCELL_PWD
+            - key: CV_CSAUTH_CODE
+              path: CV_CSAUTH_CODE
       {{- end }}
 {{- end }}
 

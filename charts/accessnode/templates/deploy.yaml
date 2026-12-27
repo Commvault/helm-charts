@@ -60,7 +60,6 @@ spec:
                       values:
                         - accessnode
       {{- end }}
-      {{- include "cv.initContainer" . }}
       containers:
       # access node
       - name: {{ $objectname }}
@@ -71,11 +70,6 @@ spec:
         - configMapRef:
            name: {{ include "cv.metadataname2" (list . "cvconfig") }}
            optional: true
-        {{- if eq (include "cv.useInitContainer" .) "false" }}           
-        - secretRef:
-           name: {{ include "cv.metadataname2" (list . "cvcreds") }}
-           optional: true
-        {{- end }}           
         env:
         {{- include "cv.commonenv" . }}
         # ports can be left default
