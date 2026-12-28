@@ -82,6 +82,11 @@ rules:
 - apiGroups: [""]
   resources: ["persistentvolumeclaims"]
   verbs: {{ $permissions.persistentvolumeclaims | default (list "get" "list" "watch" "create" "update" "patch" "delete") | toJson }}
+
+# Rule 8: NetworkPolicy access - helm needs to read/manage NetworkPolicies created by charts (e.g. accessnode)
+- apiGroups: ["networking.k8s.io"]
+  resources: ["networkpolicies"]
+  verbs: {{ $permissions.networkpolicies | default (list "get" "list" "watch" "create" "update" "patch" "delete") | toJson }}
 {{- end }}
 {{ end }}
 
