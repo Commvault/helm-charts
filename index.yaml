@@ -306,6 +306,17 @@ entries:
   config:
   - apiVersion: v2
     appVersion: "1"
+    created: "2026-12-28T12:34:06.101717311Z"
+    description: A Helm chart for creating the base configuration and secret  for
+      all cv components in the namespace
+    digest: 52337ed49db60b682f05ecce32a5ad0f67578dea5b7c31de271146e6311ad074
+    name: config
+    type: application
+    urls:
+    - https://github.com/Commvault/helm-charts/releases/download/config-1.0.17/config-1.0.17.tgz
+    version: 1.0.17
+  - apiVersion: v2
+    appVersion: "1"
     created: "2026-12-24T12:56:04.020699638Z"
     description: A Helm chart for creating the base configuration and secret  for
       all cv components in the namespace
@@ -932,4 +943,4 @@ entries:
     urls:
     - https://github.com/Commvault/helm-charts/releases/download/webserver-1.0.7/webserver-1.0.7.tgz
     version: 1.0.7
-generated: "2026-12-24T12:56:04.020948279Z"
+generated: "2026-12-28T12:34:06.101966691Z"
