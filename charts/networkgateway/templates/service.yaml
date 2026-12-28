@@ -1,6 +1,24 @@
 {{- if ne .Values.create false -}}
-{{ $statefulset := or .Values.statefulset ((.Values).global).statefulset }}
+{{- $serviceType := .Values.serviceType | default "ClusterIP" }}
 {{- $blockCrossNamespace := or .Values.blockCrossNamespace ((.Values.global).blockCrossNamespace) }}
+{{- $externalClientCIDRs := list }}
+{{- if hasKey .Values "externalClientCIDRs" }}
+{{- $externalClientCIDRs = .Values.externalClientCIDRs }}
+{{- end }}
+{{- if not (has $serviceType (list "ClusterIP" "NodePort" "LoadBalancer")) }}
+{{- fail "serviceType must be ClusterIP, NodePort, or LoadBalancer" }}
+{{- end }}
+{{- if not (kindIs "slice" $externalClientCIDRs) }}
+{{- fail "externalClientCIDRs must be a list of CIDR strings" }}
+{{- end }}
+{{- range $externalClientCIDRs }}
+{{- if or (not (kindIs "string" .)) (not .) }}
+{{- fail "externalClientCIDRs must be a list of non-empty CIDR strings" }}
+{{- end }}
+{{- end }}
+{{- if and $blockCrossNamespace (or (ne $serviceType "ClusterIP") $externalClientCIDRs) }}
+{{- fail "blockCrossNamespace requires serviceType ClusterIP and no externalClientCIDRs" }}
+{{- end }}
 apiVersion: v1 
 kind: Service 
 metadata:
@@ -10,7 +28,13 @@ metadata:
   labels:
     app.kubernetes.io/name: {{ include "cv.metadataname" . }}
 spec:      
-  type: {{ if .Values.serviceType }}{{ .Values.serviceType }}{{ else if $statefulset }}ClusterIP{{ else }}LoadBalancer{{ end }}
+  type: {{ $serviceType }}
+  {{- if and (eq $serviceType "LoadBalancer") $externalClientCIDRs }}
+  loadBalancerSourceRanges:
+    {{- range $externalClientCIDRs }}
+    - {{ . | quote }}
+    {{- end }}
+  {{- end }}
   ports:
     - name: cvfwd
       port: {{ include "cv.cvfwdport" . }}
@@ -40,6 +64,10 @@ spec:
               kubernetes.io/metadata.name: {{ include "cv.namespace" . }}
         {{- else }}
         - namespaceSelector: {}
+        {{- end }}
+        {{- range $externalClientCIDRs }}
+        - ipBlock:
+            cidr: {{ . | quote }}
         {{- end }}
       ports:
         - port: {{ include "cv.cvfwdport" . }} 
