@@ -46,6 +46,7 @@
   # configmaps:         # Optional. Default: ["get", "list", "create", "update", "patch"]
   # services:           # Optional. Default: ["get", "list", "create", "update", "patch"]
   # persistentvolumeclaims: # Optional. Default: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  # networkpolicies:    # Optional. Default: ["get", "list", "watch", "create", "update", "patch", "delete"]
 
 # rbac:                 # Optional. RBAC configuration for cvpatcher
   # create:             # Optional. Default value is true. Creates role and role binding
