@@ -1,6 +1,21 @@
 {{- if ne .Values.create false -}}
-{{ $statefulset := or .Values.statefulset ((.Values).global).statefulset }}
 {{- $blockCrossNamespace := or .Values.blockCrossNamespace ((.Values.global).blockCrossNamespace) }}
+{{- $serviceType := .Values.serviceType | default "ClusterIP" }}
+{{- $externalClientCIDRs := list }}
+{{- if hasKey .Values "externalClientCIDRs" }}
+{{- $externalClientCIDRs = .Values.externalClientCIDRs }}
+{{- end }}
+{{- if not (kindIs "slice" $externalClientCIDRs) }}
+{{- fail "externalClientCIDRs must be a list of CIDR strings" }}
+{{- end }}
+{{- range $externalClientCIDRs }}
+{{- if or (not (kindIs "string" .)) (not .) }}
+{{- fail "externalClientCIDRs must be a list of non-empty CIDR strings" }}
+{{- end }}
+{{- end }}
+{{- if and $blockCrossNamespace $externalClientCIDRs }}
+{{- fail "blockCrossNamespace requires an empty externalClientCIDRs list" }}
+{{- end }}
 apiVersion: v1 
 kind: Service 
 metadata:
@@ -10,7 +25,13 @@ metadata:
   labels:
     app.kubernetes.io/name: {{ include "cv.metadataname" . }}
 spec:      
-  type: {{ if .Values.serviceType }}{{ .Values.serviceType }}{{ else if $statefulset }}LoadBalancer{{ else }}LoadBalancer{{ end }}
+  type: {{ $serviceType }}
+  {{- if and (eq $serviceType "LoadBalancer") $externalClientCIDRs }}
+  loadBalancerSourceRanges:
+    {{- range $externalClientCIDRs }}
+    - {{ . | quote }}
+    {{- end }}
+  {{- end }}
   ports:
     # This section contains the port numbers that are needed for correct functioning of the Webserver. 
     # This can be left with default settings as mentioned in this template. 
@@ -44,6 +65,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: {{ include "cv.metadataname" . }}-wsport-restriction
+  namespace: {{ include "cv.namespace" . }}
 spec:
   podSelector:
     matchLabels:
@@ -75,6 +97,17 @@ spec:
           port: 27017
         - protocol: TCP
           port: 5000
-          
+    {{- if $externalClientCIDRs }}
+    - from:
+        {{- range $externalClientCIDRs }}
+        - ipBlock:
+            cidr: {{ . | quote }}
+        {{- end }}
+      ports:
+        - port: {{ include "cv.cvfwdport" . }}
+          protocol: TCP
+        - port: 5010
+          protocol: TCP
+    {{- end }}
 
 {{- end }}
