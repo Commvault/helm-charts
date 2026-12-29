@@ -27,6 +27,25 @@ nodeAffinityMode: 0
 
 # httpsPort:        # Optional. Default is 443
 
+# serviceType: ClusterIP    # Default is ClusterIP. LoadBalancer and NodePort opt in to external exposure.
+# For installs without Ingress, upgrades from chart 1.0.18 or earlier need
+# serviceType: LoadBalancer and both servicePorts settings below set to true
+# to retain the old default exposure.
+# A LoadBalancer or NodePort publishes HTTPS only by default; opt in to its other ports below.
+# servicePorts:
+#   http: true              # Publish plaintext HTTP (default true for ClusterIP, false otherwise).
+#   cvfwd: true             # Publish cvfwd (default true for ClusterIP, false otherwise).
+# Omitting a port removes it from the Service for in-cluster clients too, not from the pods.
+# ingress.enabled requires the HTTP Service port; Ingress can itself expose HTTP externally.
+#
+# externalClientCIDRs:      # Optional external client CIDRs permitted by the NetworkPolicy.
+#   - 192.0.2.0/24          # For LoadBalancer, also sets spec.loadBalancerSourceRanges.
+#   - 2001:db8::/32
+# Without CIDRs a LoadBalancer has no source-range restriction and no external IP peers are
+# added to the NetworkPolicy. Enforcement depends on the CNI, cloud provider, and source NAT;
+# verify the source IP seen by the policy and use provider/network controls as needed.
+# Other NetworkPolicies can also allow traffic.
+
 # deploymentannotations:    # Optional. Will be merged with global annotations and also override matching global annotations
 
 # serviceannotations:       # Optional. Will be merged with global annotations and also override matching global annotations
@@ -63,7 +82,8 @@ nodeAffinityMode: 0
 
 
 
-# blockCrossNamespace: # Optional. Default value is false. When set to true, the NetworkPolicy will restrict all ingress to the same namespace only.
+# blockCrossNamespace: # Optional. Default false. Restricts this policy to the same namespace.
+                       # Requires ClusterIP and an empty externalClientCIDRs list.
 
 # global values can be shared with all commvault components.
 

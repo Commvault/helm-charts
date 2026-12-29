@@ -1,6 +1,49 @@
 {{- if ne .Values.create false -}}
 {{- $blockCrossNamespace := or .Values.blockCrossNamespace ((.Values.global).blockCrossNamespace) }}
 {{- $ingress := .Values.ingress | default dict }}
+{{- $serviceType := .Values.serviceType | default "ClusterIP" }}
+{{- if not (has $serviceType (list "ClusterIP" "NodePort" "LoadBalancer")) }}
+{{- fail "serviceType must be ClusterIP, NodePort, or LoadBalancer" }}
+{{- end }}
+{{- $servicePorts := dict }}
+{{- if hasKey .Values "servicePorts" }}
+{{- $servicePorts = .Values.servicePorts }}
+{{- end }}
+{{- if not (kindIs "map" $servicePorts) }}
+{{- fail "servicePorts must be a map" }}
+{{- end }}
+{{- $httpEnabled := eq $serviceType "ClusterIP" }}
+{{- $cvfwdEnabled := eq $serviceType "ClusterIP" }}
+{{- if hasKey $servicePorts "http" }}
+{{- if not (kindIs "bool" $servicePorts.http) }}
+{{- fail "servicePorts.http must be a boolean" }}
+{{- end }}
+{{- $httpEnabled = $servicePorts.http }}
+{{- end }}
+{{- if hasKey $servicePorts "cvfwd" }}
+{{- if not (kindIs "bool" $servicePorts.cvfwd) }}
+{{- fail "servicePorts.cvfwd must be a boolean" }}
+{{- end }}
+{{- $cvfwdEnabled = $servicePorts.cvfwd }}
+{{- end }}
+{{- $externalClientCIDRs := list }}
+{{- if hasKey .Values "externalClientCIDRs" }}
+{{- $externalClientCIDRs = .Values.externalClientCIDRs }}
+{{- end }}
+{{- if not (kindIs "slice" $externalClientCIDRs) }}
+{{- fail "externalClientCIDRs must be a list of CIDR strings" }}
+{{- end }}
+{{- range $externalClientCIDRs }}
+{{- if or (not (kindIs "string" .)) (not .) }}
+{{- fail "externalClientCIDRs must be a list of non-empty CIDR strings" }}
+{{- end }}
+{{- end }}
+{{- if and $blockCrossNamespace (or (ne $serviceType "ClusterIP") $externalClientCIDRs) }}
+{{- fail "blockCrossNamespace requires serviceType ClusterIP and no externalClientCIDRs" }}
+{{- end }}
+{{- if and $ingress.enabled (not $httpEnabled) }}
+{{- fail "ingress.enabled requires servicePorts.http: true" }}
+{{- end }}
 apiVersion: v1 
 kind: Service 
 metadata:
@@ -10,15 +53,25 @@ metadata:
   labels:
     app.kubernetes.io/name: {{ include "cv.metadataname" . }}
 spec:      
-  type: {{ if .Values.serviceType }}{{ .Values.serviceType }}{{ else if $ingress.enabled }}ClusterIP{{ else }}LoadBalancer{{ end }}
+  type: {{ $serviceType }}
+  {{- if and (eq $serviceType "LoadBalancer") $externalClientCIDRs }}
+  loadBalancerSourceRanges:
+    {{- range $externalClientCIDRs }}
+    - {{ . | quote }}
+    {{- end }}
+  {{- end }}
   ports:
+    {{- if $cvfwdEnabled }}
     - name: cvfwd
       port: {{ include "cv.cvfwdport" . }}
       targetPort: {{ include "cv.cvfwdport" . }}
       protocol: TCP 
+    {{- end }}
+    {{- if $httpEnabled }}
     - name: tomcat 
       port: {{.Values.httpPort | default 80}}
       targetPort: 80            
+    {{- end }}
     - name: https
       port: {{.Values.httpsPort | default 443}}
       targetPort: 443           
@@ -50,9 +103,27 @@ spec:
       ports:
         - port: {{ include "cv.cvfwdport" . }} 
           protocol: TCP
-        - port: {{.Values.httpPort | default 80}} 
+        - port: 80
           protocol: TCP
-        - port: {{.Values.httpsPort | default 443}}
+        - port: 443
           protocol: TCP
+    {{- if $externalClientCIDRs }}
+    - from:
+        {{- range $externalClientCIDRs }}
+        - ipBlock:
+            cidr: {{ . | quote }}
+        {{- end }}
+      ports:
+        {{- if $cvfwdEnabled }}
+        - port: {{ include "cv.cvfwdport" . }}
+          protocol: TCP
+        {{- end }}
+        {{- if $httpEnabled }}
+        - port: 80
+          protocol: TCP
+        {{- end }}
+        - port: 443
+          protocol: TCP
+    {{- end }}
 
 {{- end }}
